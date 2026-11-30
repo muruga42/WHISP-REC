@@ -1,0 +1,64 @@
+# Environment and credentials
+.env*
+!.env.example
+!.env.local.example
+!.env.*.example
+backend.env
+secrets/
+serviceAccount*.json
+*firebase-adminsdk*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+.env.keys
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+.next/
+.vite/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+coverage/
+*.tsbuildinfo
+
+# Local tooling
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+npm-debug.log*
+
+# Local Supabase state and database files
+frontend/supabase/.branches/
+frontend/supabase/.temp/
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.bak
+
+# Local recordings and uploaded/private audio.
+# Keep only the synthetic fixtures used by automated tests.
+recordings/
+private-recordings/
+uploads/
+*.wav
+*.webm
+*.mp3
+*.m4a
+*.ogg
+!frontend/tests/fixtures/qa-*.wav
+!backend/tests/fixtures/chrome-microphone-recording.webm
+
+# OS/editor-generated files
+.DS_Store
+Thumbs.db
+desktop.ini

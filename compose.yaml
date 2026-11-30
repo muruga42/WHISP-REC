@@ -1,0 +1,56 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    env_file:
+      - path: ./backend/.env
+        required: false
+      - path: ./backend/backend.env
+        required: false
+    init: true
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - engine03_model_cache:/models
+    environment:
+      ENGINE02_AUDIO_BASE_URL: http://127.0.0.1:8000
+      SUPABASE_URL: ${SUPABASE_URL:-http://host.docker.internal:54321}
+      ENGINE03_MODEL_NAME: ${ENGINE03_MODEL_NAME:-large-v3}
+      ENGINE03_DEVICE: ${ENGINE03_DEVICE:-cpu}
+      ENGINE03_COMPUTE_TYPE: ${ENGINE03_COMPUTE_TYPE:-int8}
+      ENGINE03_MODEL_CACHE: /models
+      ENGINE03_LOW_CONFIDENCE_THRESHOLD: ${ENGINE03_LOW_CONFIDENCE_THRESHOLD:-0.65}
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
+  rec:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./frontend:/app
+      - rec_node_modules:/app/node_modules
+      - rec_next_cache:/app/.next
+    environment:
+      NEXT_TELEMETRY_DISABLED: "1"
+      BACKEND_API_URL: http://backend:8000
+      SUPABASE_INTERNAL_URL: ${SUPABASE_INTERNAL_URL:-http://host.docker.internal:54321}
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  engine03_model_cache:
+  rec_node_modules:
+  rec_next_cache:

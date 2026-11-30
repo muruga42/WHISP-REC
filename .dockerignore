@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+!.env.example
+secrets/
+serviceAccount*.json
+*firebase-adminsdk*.json
+node_modules/
+dist/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
