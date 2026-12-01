@@ -27,7 +27,26 @@ export async function proxy(request: NextRequest) {
 
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
+
+  const authCookieChunkPrefix = `${authCookieName}.`;
+  const hasSessionCookie = request.cookies.getAll().some(({ name }) => {
+    if (name === authCookieName) {
+      return true;
+    }
+    const chunkIndex = name.startsWith(authCookieChunkPrefix)
+      ? name.slice(authCookieChunkPrefix.length)
+      : "";
+    return /^\d+$/.test(chunkIndex);
+  });
+  if (!user && authError?.status === 0 && hasSessionCookie) {
+    console.warn(
+      "Supabase Auth could not verify the session in the route proxy; client identity checks will enforce access.",
+      { path: request.nextUrl.pathname },
+    );
+    return response;
+  }
 
   if (!user) {
     const redirectUrl = request.nextUrl.clone();

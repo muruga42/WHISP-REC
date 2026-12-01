@@ -5,11 +5,9 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import {
   REGISTRATION_DRAFT_KEY,
-  USER_CAPABILITIES,
   USER_ROLES,
 } from "@/lib/identity";
 import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
-import { VoiceTextInput } from "@/components/voice-text-input";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -18,12 +16,13 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [roles, setRoles] = useState<string[]>(["Citizen"]);
-  const [capabilities, setCapabilities] = useState<string[]>(["citizen"]);
-  const [privacy, setPrivacy] = useState("private");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [confirmationSent, setConfirmationSent] = useState(false);
+  // Registration requires profile defaults; users can change these during setup.
+  const capabilities = ["citizen"];
+  const privacy = "private";
 
   function toggleRole(role: string) {
     setRoles((current) =>
@@ -33,27 +32,15 @@ export default function RegisterPage() {
     );
   }
 
-  function toggleCapability(capability: string) {
-    setCapabilities((current) =>
-      current.includes(capability)
-        ? current.filter((item) => item !== capability)
-        : [...current, capability],
-    );
-  }
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setConfirmationSent(false);
     if (fullName.trim().length < 2 || fullName.trim().length > 100) {
-      setError("Record your full name before creating the account.");
+      setError("Enter your full name using 2 to 100 characters.");
       return;
     }
     const normalizedEmail = email.trim().toLowerCase();
-    if (fullName.trim().length < 2) {
-      setError("Enter your full name.");
-      return;
-    }
     if (password.length < 8) {
       setError("Use a password with at least 8 characters.");
       return;
@@ -129,17 +116,10 @@ export default function RegisterPage() {
         <p className="eyebrow">Create account</p>
         <h1 className="card-title">Join Whisp</h1>
         <form className="auth-form" onSubmit={handleSubmit}>
-          <VoiceTextInput
-            id="full-name"
-            label="Full name"
-            value={fullName}
-            onChange={setFullName}
-            maxLength={100}
-            required
-            translate={false}
-            browserDictationOnly
-            voiceHint="Speak your full name. Before you sign in, speech is recognized by your browser and is not sent to Sarvam."
-          />
+          <div className="form-field">
+            <label className="field-label" htmlFor="full-name">Full name</label>
+            <input id="full-name" className="text-input" type="text" value={fullName} onChange={(event) => setFullName(event.target.value)} minLength={2} maxLength={100} autoComplete="name" required />
+          </div>
           <div className="form-field">
             <label className="field-label" htmlFor="email">Email</label>
             <input id="email" className="text-input" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required />
@@ -163,30 +143,6 @@ export default function RegisterPage() {
               ))}
             </div>
           </fieldset>
-          <fieldset className="role-field">
-            <legend className="field-label">Your capabilities</legend>
-            <p className="form-hint">Choose all that describe how you participate. These are profile labels, not verification or administrative permissions.</p>
-            <div className="role-grid">
-              {USER_CAPABILITIES.map((capability) => (
-                <label className={`role-choice${capabilities.includes(capability) ? " selected" : ""}`} key={capability}>
-                  <input
-                    type="checkbox"
-                    checked={capabilities.includes(capability)}
-                    onChange={() => toggleCapability(capability)}
-                  />
-                  {capability.replaceAll("_", " ")}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <fieldset className="role-field">
-            <legend className="field-label">Report identity preference</legend>
-            <select className="select-input" value={privacy} onChange={(event) => setPrivacy(event.target.value)}>
-              <option value="public">Public</option>
-              <option value="private">Private</option>
-              <option value="anonymous">Anonymous</option>
-            </select>
-          </fieldset>
           <label className="consent-row">
             <input type="checkbox" checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} />
             I accept the Terms and Conditions.
@@ -197,7 +153,7 @@ export default function RegisterPage() {
               Check your email to confirm your account, then finish profile setup.
             </p>
           )}
-          <button className="primary-button auth-submit" type="submit" disabled={loading || roles.length === 0 || capabilities.length === 0 || !acceptedTerms}>
+          <button className="primary-button auth-submit" type="submit" disabled={loading || roles.length === 0 || !acceptedTerms}>
             {loading ? "Creating account..." : "Create account"}
           </button>
         </form>

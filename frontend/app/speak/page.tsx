@@ -5,6 +5,7 @@ import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { interpolate, useLocale } from "@/components/locale-provider";
 import { CentralVoiceEngine } from "@/components/central-voice-engine";
 import { getAccessToken } from "@/lib/auth-client";
+import { readApiErrorCode } from "@/lib/api-error";
 import {
   categoriesByScope,
   isCategoryForScope,
@@ -362,7 +363,12 @@ function SpeakPage() {
           throw new Error(messages.speak.secureLoginRequired);
         }
         if (uploadResponse.status === 403) {
-          throw new Error(messages.speak.secureRegistrationRequired);
+          const errorCode = await readApiErrorCode(uploadResponse);
+          throw new Error(
+            errorCode === "registration_incomplete"
+              ? messages.speak.secureRegistrationRequired
+              : messages.speak.privateAudioSaveFailed,
+          );
         }
         if (uploadResponse.status === 413) {
           throw new Error(messages.speak.recordingTooLarge);
@@ -405,7 +411,12 @@ function SpeakPage() {
         throw new Error(messages.speak.secureLoginRequired);
       }
       if (response.status === 403) {
-        throw new Error(messages.speak.secureRegistrationRequired);
+        const errorCode = await readApiErrorCode(response);
+        throw new Error(
+          errorCode === "registration_incomplete"
+            ? messages.speak.secureRegistrationRequired
+            : messages.speak.secureTranscriptionFailed,
+        );
       }
       if (response.status === 503) {
         throw new Error(messages.speak.secureProviderUnavailable);
@@ -1181,7 +1192,7 @@ function SpeakPage() {
               report.sourceTranscript ??
               report.transcript,
           }
-        : report.knowledge_report;
+        : undefined;
     return {
       ...reportData,
       knowledge_report: knowledgeReport,
